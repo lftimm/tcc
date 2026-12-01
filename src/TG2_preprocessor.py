@@ -1161,6 +1161,9 @@ def write_initial_conditions(model, pname, output_dir):
 
 
     # Pressão
+    # Escreve "p" duas vezes por linha: a segunda coluna e PRSuav (pressao
+    # suavizada), que o solver le junto com a pressao (cuda_cfd.cuf, leitura
+    # de 000.pr) e inicializa igual a pressao em t=0.
     with open(output_dir / f"{pname}000.pr", "w") as f:
 
         for node in node_tags:
@@ -1168,7 +1171,7 @@ def write_initial_conditions(model, pname, output_dir):
             p = pressure_ic[node]
 
             f.write(
-                f"{p:.16e}\n"
+                f"{p:.16e} {p:.16e}\n"
             )
 
 def write_immersed_object_files(model, bc, pname, output_dir):

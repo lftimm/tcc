@@ -5,3 +5,7 @@ tcc: main.tex
 
 all: tcc
 
+watch:
+	okular tcc.pdf&
+
+.PHONY: watch

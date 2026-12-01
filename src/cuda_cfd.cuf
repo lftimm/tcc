@@ -1,4 +1,5 @@
 !*******************************************************************************C
+
 !*******************************************************************************C
 !*                                                                             *C
 !*    UM MODELO NUMÉRICO PARA A SIMULAÇÃO COMPUTACIONAL DE FLUIDOS   		   *C
@@ -41,13 +42,14 @@ contains
 	!!! La�o 1
 
 	attributes(global) subroutine laco_1(pp, uvwprom, PNV, Gr1P, Gr2P, Gr3P, VOLU, JIN, uvw, &
-										kone)
-		implicit none 
-		integer	:: kone(:)
-		real(4)	:: JIN(:,:), uvw(:,:)
-		real(4)	:: VOLU(:)
-		real(4)	:: pp(:,:), uvwprom(:,:)
-		real(4) :: PNV(:), Gr1P(:), Gr2P(:), Gr3P(:)
+										kone, NE, NN)
+		implicit none
+		integer	, value :: NE, NN
+		integer	:: kone(NE*8+1)
+		real(4)	:: JIN(9,NE), uvw(4,NN)
+		real(4)	:: VOLU(NE)
+		real(4)	:: pp(9,NE), uvwprom(3,NE)
+		real(4) :: PNV(NE), Gr1P(NE), Gr2P(NE), Gr3P(NE)
 						   
 		real(4), device	:: JINV11, JINV12, JINV13, JINV21, JINV22, JINV23, JINV31, JINV32, &
 						   JINV33
@@ -153,11 +155,12 @@ contains
 	!!! La�o 3 - Modelo Din�mico de Smagorinsky
 	
 	attributes(global) subroutine dynamic_1(pp, VOLU, Pij1, Pij2, Pij3, Pij4, Pij5, Pij6, SmodE, &
-										 FILTR1)
-		implicit none 
-		real(4)	:: pp(:,:)
-		real(4)	:: VOLU(:), Pij1(:), Pij2(:), Pij3(:), Pij4(:), Pij5(:), Pij6(:)
-		real(4)	:: SmodE(:), FILTR1(:)
+										 FILTR1, NE)
+		implicit none
+		integer , value :: NE
+		real(4)	:: pp(9,NE)
+		real(4)	:: VOLU(NE), Pij1(NE+1), Pij2(NE+1), Pij3(NE+1), Pij4(NE+1), Pij5(NE+1), Pij6(NE+1)
+		real(4)	:: SmodE(NE), FILTR1(NE)
 		!
 		real*8, device :: VOLU1, Aux1
 		real*8, device :: dux, duy, duz, dvx, dvy, dvz, dwx, dwy, dwz
@@ -212,12 +215,13 @@ contains
 	! XXXXNEIB - Modificado para poder usar at� 12 elemeentos ao redor de um n�
 	! Adi��o de K90 ~ K120 e L9 ~ L12
 	attributes(global) subroutine dynamic_2(Psij, mlum, K10, K20, K30, K40, K50, K60, K70, K80, &
-						K90, K100, K110, K120, Pij1, Pij2, Pij3, Pij4, Pij5, Pij6)
-		implicit none 
-		integer	:: K10(:), K20(:), K30(:), K40(:), K50(:), K60(:), K70(:), K80(:), K90(:), K100(:), K110(:), K120(:)
-		real(4)	:: mlum(:)
-		real(4)	:: Pij1(:), Pij2(:), Pij3(:), Pij4(:), Pij5(:), Pij6(:)
-		real(4)	:: Psij(:,:)
+						K90, K100, K110, K120, Pij1, Pij2, Pij3, Pij4, Pij5, Pij6, NE, NN)
+		implicit none
+		integer	, value :: NE, NN
+		integer	:: K10(NN), K20(NN), K30(NN), K40(NN), K50(NN), K60(NN), K70(NN), K80(NN), K90(NN), K100(NN), K110(NN), K120(NN)
+		real(4)	:: mlum(NN)
+		real(4)	:: Pij1(NE+1), Pij2(NE+1), Pij3(NE+1), Pij4(NE+1), Pij5(NE+1), Pij6(NE+1)
+		real(4)	:: Psij(6,NN)
 		!
 		integer, device :: CONT, I,  K10C, K20C, K30C, K40C, K50C, K60C, K70C, K80C, K90C, K100C, K110C, K120C
 	
@@ -261,11 +265,12 @@ contains
 	call syncthreads()	
 	end subroutine dynamic_2
 
-	attributes(global) subroutine dynamic_3(ndsup, Psij, NDDist, uvw, uvwf, Pfij)
-		implicit none 
-		integer	:: ndsup(:,:) 
-		real(4)	:: uvw(:,:), Psij(:,:), NDDist(:,:)
-		real(4)	:: uvwf(:,:), Pfij(:,:)
+	attributes(global) subroutine dynamic_3(ndsup, Psij, NDDist, uvw, uvwf, Pfij, NN)
+		implicit none
+		integer	, value :: NN
+		integer	:: ndsup(12,NN)
+		real(4)	:: uvw(4,NN), Psij(6,NN), NDDist(12,NN)
+		real(4)	:: uvwf(3,NN), Pfij(6,NN)
 		!	
 		real(4), device :: DistB(12), uu(12), vv(12), ww(12) 
 		real(4), device :: Ps1(12), Ps2(12), Ps3(12), Ps4(12), Ps5(12), Ps6(12)
@@ -318,12 +323,13 @@ contains
 	end subroutine dynamic_3
 
 	attributes(global) subroutine dynamic_4(VOLU, KONE, JIN, uvwf, Pij1, Pij2, Pij3, Pij4, &
-										 Pij5, Pij6)
-		implicit none 
-		integer	:: kone(:)
-		real(4)	:: uvwf(:,:), JIN(:,:)
-		real(4)	:: Pij1(:), Pij2(:), Pij3(:), Pij4(:), Pij5(:), Pij6(:)
-		real(4)	:: VOLU(:)
+										 Pij5, Pij6, NE, NN)
+		implicit none
+		integer	, value :: NE, NN
+		integer	:: kone(NE*8+1)
+		real(4)	:: uvwf(3,NN), JIN(9,NE)
+		real(4)	:: Pij1(NE+1), Pij2(NE+1), Pij3(NE+1), Pij4(NE+1), Pij5(NE+1), Pij6(NE+1)
+		real(4)	:: VOLU(NE)
 		! 
 		real(4), device :: VOLU1 
 		real(4), device :: JINV11, JINV12, JINV13, JINV21, JINV22, JINV23, &
@@ -415,11 +421,12 @@ contains
 	! XXXXNEIB - Modificado para poder usar at� 12 elemeentos ao redor de um n�
 	! Adi��o de K90 ~ K120 e L9 ~ L12
 	attributes(global) subroutine dynamic_5(mlum, K10, K20, K30, K40, K50, K60, K70, K80, K90, K100, K110, K120, Pij1, &
-										 Pij2, Pij3, Pij4, Pij5, Pij6, Sfij)
-		implicit none 
-		integer	:: K10(:), K20(:), K30(:), K40(:), K50(:), K60(:), K70(:), K80(:), K90(:), K100(:), K110(:), K120(:)
-		real(4)	:: mlum(:), Pij1(:), Pij2(:), Pij3(:), Pij4(:), Pij5(:), Pij6(:)
-		real(4)	:: Sfij(:,:)
+										 Pij2, Pij3, Pij4, Pij5, Pij6, Sfij, NE, NN)
+		implicit none
+		integer	, value :: NE, NN
+		integer	:: K10(NN), K20(NN), K30(NN), K40(NN), K50(NN), K60(NN), K70(NN), K80(NN), K90(NN), K100(NN), K110(NN), K120(NN)
+		real(4)	:: mlum(NN), Pij1(NE+1), Pij2(NE+1), Pij3(NE+1), Pij4(NE+1), Pij5(NE+1), Pij6(NE+1)
+		real(4)	:: Sfij(6,NN)
 		! 
 		integer, device :: CONT, I, K10C, K20C, K30C, K40C, K50C, K60C, K70C, K80C, K90C, K100C, K110C, K120C
 	
@@ -468,11 +475,12 @@ contains
 		call syncthreads()	
 	end subroutine dynamic_5	
 
-	attributes(global) subroutine dynamic_6(uvw, ndsup, NDDIST, uvwf, Sfij, Psij, Filtr2, Cxt)
-	implicit none 
-	integer			:: ndsup(:,:)
-	real(4)			:: uvw(:,:), uvwf(:,:), NDDIST(:,:), Sfij(:,:), Psij(:,:)
-	real(4)			:: Cxt(:), Filtr2(:)
+	attributes(global) subroutine dynamic_6(uvw, ndsup, NDDIST, uvwf, Sfij, Psij, Filtr2, Cxt, NN)
+	implicit none
+	integer			, value :: NN
+	integer			:: ndsup(12,NN)
+	real(4)			:: uvw(4,NN), uvwf(3,NN), NDDIST(12,NN), Sfij(6,NN), Psij(6,NN)
+	real(4)			:: Cxt(NN), Filtr2(NN)
 	! 
 	real*8, device	:: DistB(12), uu(12), vv(12), ww(12), Sij(6) 
 	real*8, device  :: UUfa, VVfa, WWfa, UVfa, UWfa,VWfa, SL11, SL22, SL33, SL12, SL13, SL23, &
@@ -568,11 +576,12 @@ contains
 	call syncthreads()	
 	end subroutine dynamic_6
 	
-	attributes(global) subroutine dynamic_7(VDTurb, Cxt, FILTR1, SmodE, KONE)
-	implicit none 
-	integer			:: KONE(:)
-	real(4)			:: VDTurb(:) 
-	real(4)			:: Cxt(:), Filtr1(:), SmodE(:)
+	attributes(global) subroutine dynamic_7(VDTurb, Cxt, FILTR1, SmodE, KONE, NEL, NN)
+	implicit none
+	integer			, value :: NEL, NN
+	integer			:: KONE(NEL*8+1)
+	real(4)			:: VDTurb(NEL)
+	real(4)			:: Cxt(NN), Filtr1(NEL), SmodE(NEL)
 	! 
 	integer, device :: CONT, IELEM, IE, NE1, NE2, NE3, NE4, NE5, NE6, NE7, NE8
 	
@@ -604,15 +613,16 @@ contains
 										  Delt, Dab, Prtlt, Kdif, VNVX, JIN, DETERJ, uvwprom, &
 										  TB1, TB2, TB3, BB1, BB2, BB3, dd11, dd12, dd13, dd21,&
 										  dd22, dd23, dd31, dd32, dd33, hourg, rru, rrv, rrw, rrp,&
-										  IndTurb, VDTurb)										
-		implicit none 
-		integer			:: kone(:)
-		real(4)			:: uvw(:,:), mmm(:,:), uvwprom(:,:), JIN(:,:), DETERJ(:), dd11(:,:), dd12(:,:), &
-							dd13(:,:), dd21(:,:), dd22(:,:), dd23(:,:), dd31(:,:), dd32(:,:), dd33(:,:), &
-							hourg(:,:), TB1(:,:), TB2(:,:), TB3(:,:), BB1(:,:), BB2(:,:), BB3(:,:), &
-							rru(:,:), rrv(:,:), rrw(:,:), rrp(:,:), VOLU(:)				   
-		integer			:: IndTurb 
-		real(4)			:: VDTurb(:)
+										  IndTurb, VDTurb, NE, NN)
+		implicit none
+		integer			, value :: NE, NN
+		integer			:: kone(NE*8+1)
+		real(4)			:: uvw(4,NN), mmm(8,8), uvwprom(3,NE), JIN(9,NE), DETERJ(NE), dd11(8,8), dd12(8,8), &
+							dd13(8,8), dd21(8,8), dd22(8,8), dd23(8,8), dd31(8,8), dd32(8,8), dd33(8,8), &
+							hourg(8,8), TB1(8,8), TB2(8,8), TB3(8,8), BB1(8,8), BB2(8,8), BB3(8,8), &
+							rru(NE+1,9), rrv(NE+1,9), rrw(NE+1,9), rrp(NE+1,9), VOLU(NE)
+		integer			:: IndTurb
+		real(4)			:: VDTurb(NE)
 		real(4) 		:: elump1, elump2, elump3, RHOInf, ViscCin, ViscVol, Cv, &
 							CONTROL1, Delt, Dab, Prtlt, Kdif, VelSom, Schit, VNVX
 	
@@ -956,13 +966,14 @@ contains
 	! Adi��o de K90 ~ K120 e L9 ~ L12
 	attributes (global) subroutine laco_12(K10, K20, K30, K40, K50, K60, K70, K80, K90, K100, K110, K120, &
 							L1,  L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, uvw, UVWa, rru, rrv, rrw, &
-							rrp, mlum, rrg)!, ff1f, ff2f, ff3f)
+							rrp, mlum, rrg, NE, NN)!, ff1f, ff2f, ff3f)
 		implicit none
-		integer	:: K10(:), K20(:), K30(:), K40(:), K50(:), K60(:), K70(:), K80(:), K90(:), K100(:), K110(:), K120(:), &
-					L1(:),  L2(:), L3(:), L4(:), L5(:), L6(:), L7(:), L8(:), L9(:), L10(:), L11(:), L12(:)
-		real(4) :: rrg(:,:), rru(:,:), rrv(:,:), rrw(:,:), rrp(:,:), UVWa(:,:), uvw(:,:)
-		!real(4) :: ff1f(:,:), ff2f(:,:), ff3f(:,:) 
-		real(4)	:: mlum(:)	
+		integer	, value :: NE, NN
+		integer	:: K10(NN), K20(NN), K30(NN), K40(NN), K50(NN), K60(NN), K70(NN), K80(NN), K90(NN), K100(NN), K110(NN), K120(NN), &
+					L1(NN),  L2(NN), L3(NN), L4(NN), L5(NN), L6(NN), L7(NN), L8(NN), L9(NN), L10(NN), L11(NN), L12(NN)
+		real(4) :: rrg(4,NN), rru(NE+1,9), rrv(NE+1,9), rrw(NE+1,9), rrp(NE+1,9), UVWa(4,NN), uvw(4,NN)
+		!real(4) :: ff1f(:,:), ff2f(:,:), ff3f(:,:)
+		real(4)	:: mlum(NN)
 		integer, device	:: I, CONT, K10C, K20C, K30C, K40C, K50C, K60C, K70C, K80C, K90C, K100C, K110C, K120C, &
 							L1C, L2C, L3C, L4C, L5C, L6C, L7C, L8C, L9C, L10C, L11C, L12C
 	
@@ -1037,12 +1048,13 @@ contains
 	end subroutine laco_12
 	
 	attributes (global) subroutine laco_14(JIN, DETERJ, kone, uvw, uvwa, BB1, BB2, BB3, &
-										   CRU, CRV, CRW)
+										   CRU, CRV, CRW, NE, NN)
 	implicit none
-	integer					:: kone(:)
-	real(4)					:: JIN(:,:), uvw(:,:), uvwa(:,:), BB1(:,:), BB2(:,:), BB3(:,:), &
-							   cru(:,:), crv(:,:), crw(:,:)
-	real(4)					:: DETERJ(:)
+	integer					, value :: NE, NN
+	integer					:: kone(NE*8+1)
+	real(4)					:: JIN(9,NE), uvw(4,NN), uvwa(4,NN), BB1(8,8), BB2(8,8), BB3(8,8), &
+							   cru(NE+1,9), crv(NE+1,9), crw(NE+1,9)
+	real(4)					:: DETERJ(NE)
 	real(4), device			:: uvwp(8,4), b123(24,8)
 	real(4), device			:: JB11, JB12, JB13, JB21, JB22, JB23, JB31, JB32, JB33
 	integer, device			:: IELEM, CONT, j, jj, jjj, i, II
@@ -1121,14 +1133,15 @@ contains
 	! Adi��o de K90 ~ K120 e L9 ~ L12
 	attributes (global) subroutine laco_15(crug, crvg, crwg, cru, crv, crw, UVWa, mlum,&
 										  RHOInf, Delt, K10, K20, K30, K40, K50, K60, K70, K80, K90, K100, K110, K120, &
-										  L1,  L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12)
+										  L1,  L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, NE, NN)
 		implicit none
-		integer	:: K10(:), K20(:), K30(:), K40(:), K50(:), K60(:), K70(:), K80(:), K90(:), K100(:), K110(:), K120(:), &
-					L1(:),  L2(:), L3(:), L4(:), L5(:), L6(:), L7(:), L8(:), L9(:), L10(:), L11(:), L12(:)
+		integer	, value :: NE, NN
+		integer	:: K10(NN), K20(NN), K30(NN), K40(NN), K50(NN), K60(NN), K70(NN), K80(NN), K90(NN), K100(NN), K110(NN), K120(NN), &
+					L1(NN),  L2(NN), L3(NN), L4(NN), L5(NN), L6(NN), L7(NN), L8(NN), L9(NN), L10(NN), L11(NN), L12(NN)
 		real(4) :: RHOinf, Delt
-		real(4)	:: cru(:,:), crv(:,:), crw(:,:), UVWa(:,:) 
-		real(4) :: crug(:), crvg(:), crwg(:)
-		real(4)	:: mlum(:)
+		real(4)	:: cru(NE+1,9), crv(NE+1,9), crw(NE+1,9), UVWa(4,NN)
+		real(4) :: crug(NN), crvg(NN), crwg(NN)
+		real(4)	:: mlum(NN)
 		integer, device :: I, CONT,  K10C, K20C, K30C, K40C, K50C, K60C, K70C, K80C, K90C, K100C, K110C, K120C, &
 							L1C, L2C, L3C, L4C, L5C, L6C, L7C, L8C, L9C, L10C, L11C, L12C
 	
@@ -1190,11 +1203,12 @@ contains
 	
 	!!! La�o 17- Imposi��o das condi��es de contorno do problema - Vai de u a p
 	!______________________________________________________________________________________________
-	attributes (global) subroutine impose_CC(uvwa, IBCU, BCU, IBCV, BCV, IBCW, BCW, IBCP, BCP)
+	attributes (global) subroutine impose_CC(uvwa, IBCU, BCU, IBCV, BCV, IBCW, BCW, IBCP, BCP, NN)
 	implicit none
-	real(4)				:: uvwa(:,:)
-	real(4)				:: BCU(:), BCV(:), BCW(:), BCP(:)
-	integer				:: IBCU(:), IBCV(:), IBCW(:), IBCP(:)
+	integer				, value :: NN
+	real(4)				:: uvwa(4,NN)
+	real(4)				:: BCU(NBUd), BCV(NBVd), BCW(NBWd), BCP(max(1,NBPd))
+	integer				:: IBCU(NBUd), IBCV(NBVd), IBCW(NBWd), IBCP(max(1,NBPd))
 	integer, device		:: I, NNO
 	
 	I = (blockIdx%x-1)*blockDim%x + threadIdx%x
@@ -1234,13 +1248,14 @@ contains
 	
 	!!! La�o 18
 	attributes (global) subroutine laco_18(pp, uvwprom, PNV, Gr1P, Gr2P, Gr3P, VOLU, &
-										   JIN, uvwa, kone)
-	implicit none 
-	integer				:: kone(:)
-	real(4)				:: JIN(:,:), uvwa(:,:)
-	real(4)	            :: VOLU(:)
-	real(4)				:: pp(:,:), uvwprom(:,:)
-	real(4) 			:: PNV(:), Gr1P(:), Gr2P(:), Gr3P(:)
+										   JIN, uvwa, kone, NE, NN)
+	implicit none
+	integer				, value :: NE, NN
+	integer				:: kone(NE*8+1)
+	real(4)				:: JIN(9,NE), uvwa(4,NN)
+	real(4)	            :: VOLU(NE)
+	real(4)				:: pp(9,NE), uvwprom(3,NE)
+	real(4) 			:: PNV(NE), Gr1P(NE), Gr2P(NE), Gr3P(NE)
 						   
 	real(4), device     :: JINV11, JINV12, JINV13, JINV21, JINV22, JINV23, JINV31, JINV32, &
 						   JINV33, VOLUT
@@ -1343,16 +1358,17 @@ contains
 										 dd31, dd32, dd33, hourg, rru, rrv, rrw, rrp, VOLU, &
 										 DETERJ, Delt, RHOinf, VNVX, CONTROL1, Cv, &
 										 ViscVol, ViscCin, Schit, Prtlt, Kdif, Dab, VelSom, &
-										 elump1, elump2, elump3, IndTurb, VDTurb)
+										 elump1, elump2, elump3, IndTurb, VDTurb, NE, NN)
 	implicit none
-	integer			:: kone(:)
+	integer			, value :: NE, NN
+	integer			:: kone(NE*8+1)
 	integer			:: IndTurb
-	real(4)			:: uvwa(:,:), uvw(:,:), mmm(:,:), JIN(:,:), uvwprom(:,:), TB1(:,:), &
-					   TB2(:,:), TB3(:,:), BB1(:,:), BB2(:,:), BB3(:,:), dd11(:,:), &
-					   dd12(:,:), dd13(:,:), dd21(:,:), dd22(:,:), dd23(:,:), &
-					   dd31(:,:), dd32(:,:), dd33(:,:), hourg(:,:), rru(:,:), &
-					   rrv(:,:), rrw(:,:), rrp(:,:)
-	real(4)			:: VOLU(:), DETERJ(:), VDTurb(:)
+	real(4)			:: uvwa(4,NN), uvw(4,NN), mmm(8,8), JIN(9,NE), uvwprom(3,NE), TB1(8,8), &
+					   TB2(8,8), TB3(8,8), BB1(8,8), BB2(8,8), BB3(8,8), dd11(8,8), &
+					   dd12(8,8), dd13(8,8), dd21(8,8), dd22(8,8), dd23(8,8), &
+					   dd31(8,8), dd32(8,8), dd33(8,8), hourg(8,8), rru(NE+1,9), &
+					   rrv(NE+1,9), rrw(NE+1,9), rrp(NE+1,9)
+	real(4)			:: VOLU(NE), DETERJ(NE), VDTurb(NE)
 	real(4) 		:: Delt, RHOInf, VNVX, CONTROL1, Cv, ViscVol, ViscCin, Schit, Prtlt, &
 					   Kdif, Dab, VelSom, elump1, elump2, elump3
 					   				   
@@ -1596,13 +1612,14 @@ contains
 	! Adi��o de K90 ~ K120 e L9 ~ L12
 	attributes (global) subroutine laco_21(mlum, K10, K20, K30, K40, K50, K60, K70, K80, K90, K100, K110, K120, &
 							L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, uvw, rrg, rru, rrv, rrw, &
-							rrp)!, ff1f, ff2f, ff3f, ff5f, )
+							rrp, NE, NN)!, ff1f, ff2f, ff3f, ff5f, )
 		implicit none
-		integer				:: K10(:), K20(:), K30(:), K40(:), K50(:), K60(:), K70(:), K80(:), K90(:), K100(:), K110(:), K120(:), &
-								L1(:),  L2(:), L3(:), L4(:), L5(:), L6(:), L7(:), L8(:), L9(:), L10(:), L11(:), L12(:)
-		real(4) 			:: rrg(:,:), rru(:,:), rrv(:,:), rrw(:,:), rrp(:,:), &
-								uvw(:,:)!, ff1f(:,:), ff2f(:,:), ff3f(:,:), ff4f(:,:), ff5f(:,:), 
-		real(4)				:: mlum(:)
+		integer				, value :: NE, NN
+		integer				:: K10(NN), K20(NN), K30(NN), K40(NN), K50(NN), K60(NN), K70(NN), K80(NN), K90(NN), K100(NN), K110(NN), K120(NN), &
+								L1(NN),  L2(NN), L3(NN), L4(NN), L5(NN), L6(NN), L7(NN), L8(NN), L9(NN), L10(NN), L11(NN), L12(NN)
+		real(4) 			:: rrg(4,NN), rru(NE+1,9), rrv(NE+1,9), rrw(NE+1,9), rrp(NE+1,9), &
+								uvw(4,NN)!, ff1f(:,:), ff2f(:,:), ff3f(:,:), ff4f(:,:), ff5f(:,:),
+		real(4)				:: mlum(NN)
 		integer, device		:: CONT, I, K10C, K20C, K30C, K40C, K50C, K60C, K70C, K80C, K90C, K100C, K110C, K120C, &
 								L1C, L2C, L3C, L4C, L5C, L6C, L7C, L8C, L9C, L10C, L11C, L12C
 		
@@ -1680,13 +1697,14 @@ contains
 	
 	!!! La�o 23- Imposi��o das condi��es de contorno do problema - Vai de u a p
 	!______________________________________________________________________________________________
-	attributes (global) subroutine Impose_CC_2(uvw, IBCU, BCU, IBCV, BCV, IBCW, BCW, IBCP, BCP)
+	attributes (global) subroutine Impose_CC_2(uvw, IBCU, BCU, IBCV, BCV, IBCW, BCW, IBCP, BCP, NN)
 	!attributes (global) subroutine laco_23(uvw, NBCU, IBCU, BCU, NBCV, IBCV, BCV, NBCW, IBCW, BCW, &
 	!									   NBCP, IBCP, BCP)
 	implicit none
-	real(4)				:: uvw(:,:)
-	real(4)				:: BCU(:), BCV(:), BCW(:), BCP(:)
-	integer				:: IBCU(:), IBCV(:), IBCW(:), IBCP(:)
+	integer				, value :: NN
+	real(4)				:: uvw(4,NN)
+	real(4)				:: BCU(NBUd), BCV(NBVd), BCW(NBWd), BCP(max(1,NBPd))
+	integer				:: IBCU(NBUd), IBCV(NBVd), IBCW(NBWd), IBCP(max(1,NBPd))
 	integer, device		:: I, NNO
 	
 	I = (blockIdx%x-1)*blockDim%x + threadIdx%x	
@@ -1719,11 +1737,12 @@ contains
 	
 	!!! La�o 24 - Suaviza��es n�vel de elemento
 	
-	attributes (global) subroutine laco_24(kone, uvw, VOLU, PPROME, Vtaux, VDTurb)
+	attributes (global) subroutine laco_24(kone, uvw, VOLU, PPROME, Vtaux, VDTurb, NE, NN)
 	implicit none
-	integer			:: kone(:)
-	real(4)			:: uvw(:,:)
-	real(4)			:: VOLU(:), PPROME(:), Vtaux(:), VDTurb(:)
+	integer			, value :: NE, NN
+	integer			:: kone(NE*8+1)
+	real(4)			:: uvw(4,NN)
+	real(4)			:: VOLU(NE), PPROME(NE+1), Vtaux(NE+1), VDTurb(NE)
 	integer, device	:: IELEM, CONT
 	
 	IELEM = (blockIdx%x-1)*blockDim%x + threadIdx%x	
@@ -1745,10 +1764,11 @@ contains
 	! XXXXNEIB - Modificado para poder usar at� 12 elemeentos ao redor de um n�
 	! Adi��o de K90 ~ K120 e L9 ~ L12
 	attributes (global) subroutine laco_25(PPROME, Vtaux, mlum, PRSuav, VtSuav, &
-						K10, K20, K30, K40, K50, K60, K70, K80, K90, K100, K110, K120)
+						K10, K20, K30, K40, K50, K60, K70, K80, K90, K100, K110, K120, NE, NN)
 		implicit none
-		real(4)			:: PPROME(:), Vtaux(:), mlum(:), PRSuav(:), VtSuav(:)
-		integer			:: K10(:), K20(:), K30(:), K40(:), K50(:), K60(:), K70(:), K80(:), K90(:), K100(:), K110(:), K120(:)
+		integer			, value :: NE, NN
+		real(4)			:: PPROME(NE+1), Vtaux(NE+1), mlum(NN), PRSuav(NN), VtSuav(NN)
+		integer			:: K10(NN), K20(NN), K30(NN), K40(NN), K50(NN), K60(NN), K70(NN), K80(NN), K90(NN), K100(NN), K110(NN), K120(NN)
 		integer, device	:: I, CONT, K10C, K20C, K30C, K40C, K50C, K60C, K70C, K80C, K90C, K100C, K110C, K120C
 	
 		I = (blockIdx%x-1)*blockDim%x + threadIdx%x
@@ -1784,10 +1804,11 @@ contains
 	!!! La�o 26 - C�lculo dos campos m�dios
 	
 	attributes (global) subroutine laco_26(uvw, PASSMED, VtSuav, PRSuav, Umed, Vmed, Wmed, &
-										   PRmed, VTmed, PRSmed)
+										   PRmed, VTmed, PRSmed, NN)
 	implicit none
-	real(4)			:: uvw(:,:), VtSuav(:), PRSuav(:), Umed(:), Vmed(:), Wmed(:), PRmed(:), VTmed(:), &
-					   PRSmed(:)
+	integer			, value :: NN
+	real(4)			:: uvw(4,NN), VtSuav(NN), PRSuav(NN), Umed(NN), Vmed(NN), Wmed(NN), PRmed(NN), VTmed(NN), &
+					   PRSmed(NN)
 	real(4) 		:: PASSMED
 	integer, device :: I, CONT
 	
@@ -1827,9 +1848,9 @@ program CUDA_HEXA_IGOR
 	integer(4) :: NEMAX, NNOS, MNOBJ, NNCSX, NFCSX, NBU, NBV, NBW, NBP, NCMAX, NNMAX
 
 ! 026_003 - Embankment
-PARAMETER (NEMAX=297500,NNOS=597362,&
-           MNOBJ=1,NNCSX=502,NFCSX=250,&
-           NBU=3962,NBV=3206,NBW=597362,NBP=762,&
+PARAMETER (NEMAX=379128,NNOS=761488,&
+           MNOBJ=1,NNCSX=876,NFCSX=437,&
+           NBU=3928,NBV=5070,NBW=761488,NBP=700,&
 	   NCMAX=0, NNMAX=0)
 
 !*************************** DEFINICAO DOS PARAMETROS ******************************
@@ -1893,7 +1914,15 @@ PARAMETER (NEMAX=297500,NNOS=597362,&
 	integer(4) :: NCOEF, NIR, NTR, NFILE, NROTPO, NPASS, INDTURB, tBlock
 	real(4) :: TPOAC, TOLTPO, CSEGUR, CONTROL1, ELUMP1, ELUMP2, ELUMP3
 	real(8) :: DtMAX
-	
+
+	! ***** Cronometragem dos kernels (cuda_time) *****
+	integer, parameter :: K_LACO1=1, K_DYN1=2, K_DYN2=3, K_DYN3=4, K_DYN4=5, &
+						   K_DYN5=6, K_DYN6=7, K_DYN7=8, K_LACO10=9, K_LACO12=10, &
+						   K_LACO14=11, K_LACO15=12, K_IMPCC=13, K_LACO18=14, &
+						   K_LACO19=15, K_LACO21=16, K_IMPCC2=17, K_LACO24=18, &
+						   K_LACO25=19, K_LACO26=20
+	integer, parameter :: N_KERNELS = 20
+
 	! ***** Vari�veis do arquivo .pro *****
 	real(4) :: VInf, VelSom, ViscCin, ViscVol, RHOInf, Cv, Kdif, Beta, &
 				Cs, Prtlt, Dab 	! TODO - Cv, Kdif, Beta, Prtlt e Dab provavelmente podem ser retirados
@@ -2214,7 +2243,9 @@ CLOSE(2)
 
 NNAUX = NTR*NIR
 NPASSMED = NNAUX - NPASS - NFILE*NIR  !alterado NFILE XXXX 05.01.12 para m�dia, corrigido 06.01.12 NFILE*NIR
-PASSMED = DFLOAT(NPASSMED)      
+PASSMED = DFLOAT(NPASSMED)
+
+! Cronometragem dos kernels - alocacao do array host (passos x kernels)
 
 ! ***************************************************************************
 !   Atribui-se a variavel "PNAME" aos 6 1ros caracteres da variavel "PTNAME" 
@@ -3605,7 +3636,8 @@ write(*,*) 'Passou por NEIBORc'
   Delt_d = Delt; Dab_d = Dab; Prtlt_d = Prtlt; Kdif_d = Kdif; VelSom_d = VelSom; PASSMED_d = PASSMED 
   
   write(*,*) 'Transferencia de dados H/D - FINALIZADA'
-  
+
+
 DO WHILE ((TEMPO.LT.TFt).AND.(INDTPO.LE.NROTPO))
   
   !!!!!! VER A POSSIBILIDADE DE RETIRAR A IMPRESS�O DE RESULTADOS PARCIAIS DO PROGRAMA DESTA PARTE
@@ -3615,10 +3647,7 @@ DO WHILE ((TEMPO.LT.TFt).AND.(INDTPO.LE.NROTPO))
   NNNRRR = NNNRRR+1
   NCOUNTCOEF = NCOUNTCOEF+1
     
-  if (MOD(NNNRRR,1000) .eq. 0) then
-    write(*,910) NNNRRR,TEMPO,SDETP, CD, CL	
-  endif
-
+  write(*,910) NNNRRR,TEMPO,SDETP, CD, CL	
   
 ! Retencao da pressao, temperatura e concentra��es iniciais 
 ! para o calculo do residuo:									
@@ -3628,46 +3657,47 @@ DO WHILE ((TEMPO.LT.TFt).AND.(INDTPO.LE.NROTPO))
   
   ! Lan�amento do kernel	- Par�metros de entrada e de sa�da do c�digo do "Device"
   
+
  call laco_1<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(pp_d, uvwprom_d, PNV_d, Gr1P_d, Gr2P_d, Gr3P_d,&
-													  VOLU_d, JIN_d, uvw_d, kone_d)
-													  													  
-!istat = cudaDeviceSynchronize()																											  
+											  VOLU_d, JIN_d, uvw_d, kone_d, NEMAX, NNOS)
+
+!istat = cudaDeviceSynchronize()
 
   ! Lan�amento do modelo Din�mico
-	if (INDTURB .eq. 2) then 
+	if (INDTURB .eq. 2) then
 
 		call dynamic_1<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(pp_d, VOLU_d, Pij1_d, Pij2_d, Pij3_d, Pij4_d, &
-													  Pij5_d, Pij6_d, SmodE_d, FILTR1_d)
+													  Pij5_d, Pij6_d, SmodE_d, FILTR1_d, NEMAX)
 
 		call dynamic_2<<<ceiling(real(NNOS)/tBlock), tBlock>>>(Psij_d, mlum_d, K10_d, K20_d, K30_d, K40_d, &
-						K50_d, K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, Pij1_d, Pij2_d, Pij3_d, Pij4_d, Pij5_d, Pij6_d)
+						K50_d, K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, Pij1_d, Pij2_d, Pij3_d, Pij4_d, Pij5_d, Pij6_d, NEMAX, NNOS)
 
-		call dynamic_3<<<ceiling(real(NNOS)/tBlock), tBlock>>>(ndsup_d, Psij_d, NDDist_d, uvw_d, uvwf_d, Pfij_d)
+		call dynamic_3<<<ceiling(real(NNOS)/tBlock), tBlock>>>(ndsup_d, Psij_d, NDDist_d, uvw_d, uvwf_d, Pfij_d, NNOS)
 
 		call dynamic_4<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(VOLU_d, KONE_d, JIN_d, uvwf_d, Pij1_d, &
-						Pij2_d, Pij3_d, Pij4_d, Pij5_d, Pij6_d)
+						Pij2_d, Pij3_d, Pij4_d, Pij5_d, Pij6_d, NEMAX, NNOS)
 
 		call dynamic_5<<<ceiling(real(NNOS)/tBlock), tBlock>>>(mlum_d, K10_d, K20_d, K30_d, K40_d, K50_d, &
-						K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, Pij1_d, Pij2_d, Pij3_d, Pij4_d, Pij5_d, Pij6_d, Sfij_d)						
+						K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, Pij1_d, Pij2_d, Pij3_d, Pij4_d, Pij5_d, Pij6_d, Sfij_d, NEMAX, NNOS)
 
 		call dynamic_6<<<ceiling(real(NNOS)/tBlock), tBlock>>>(uvw_d, ndsup_d, NDDIST_d, uvwf_d, Sfij_d, &
-						Psij_d, Filtr2_d, Cxt_d)
-						
-		call dynamic_7<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(VDTurb_d, Cxt_d, FILTR1_d, SmodE_d, kone_d)
- 
+						Psij_d, Filtr2_d, Cxt_d, NNOS)
+
+		call dynamic_7<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(VDTurb_d, Cxt_d, FILTR1_d, SmodE_d, kone_d, NEMAX, NNOS)
+
 	end if
  ! Fim do modelo Din�mico
- 
+
  call laco_10<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(kone_d, uvw_d, VOLU_d, mmm_d, elump1_d, elump2_d, &
-													   elump3_d, RHOInf_d, ViscCin_d, ViscVol_d, VelSom_d, &
-													   Cv_d, CONTROL1_d, Delt_d, Dab_d, Prtlt_d, Kdif_d, &
-													   VNVX_d, JIN_d, DETERJ_d, uvwprom_d, TB1_d, TB2_d, &
-													   TB3_d, BB1_d, BB2_d, BB3_d, dd11_d, dd12_d, &
-													   dd13_d, dd21_d, dd22_d, dd23_d, dd31_d, dd32_d, &
-													   dd33_d, hourg_d, rru_d, rrv_d, rrw_d, rrp_d, IndTurb_d, &
-													   VDTurb_d)
-													   
-!istat = cudaDeviceSynchronize()	
+														   elump3_d, RHOInf_d, ViscCin_d, ViscVol_d, VelSom_d, &
+														   Cv_d, CONTROL1_d, Delt_d, Dab_d, Prtlt_d, Kdif_d, &
+														   VNVX_d, JIN_d, DETERJ_d, uvwprom_d, TB1_d, TB2_d, &
+														   TB3_d, BB1_d, BB2_d, BB3_d, dd11_d, dd12_d, &
+														   dd13_d, dd21_d, dd22_d, dd23_d, dd31_d, dd32_d, &
+														   dd33_d, hourg_d, rru_d, rrv_d, rrw_d, rrp_d, IndTurb_d, &
+														   VDTurb_d, NEMAX, NNOS)
+
+!istat = cudaDeviceSynchronize()
 
 !call laco_11<<<ceiling(real(LCONTCARA)/tBlock), tBlock>>>(KONE_d, IEL_d, uvw_d, cnorm_d, uvwprom_d, pp_d, ff1f_d, ff2f_d, &
 !														   ff3f_d, AREAC_d, FCONTOR_d, VDTurb_d, Delt_d, ViscCin_d, ViscVol_d, &
@@ -3675,59 +3705,59 @@ DO WHILE ((TEMPO.LT.TFt).AND.(INDTPO.LE.NROTPO))
 
 call laco_12<<<ceiling(real(NNOS)/tBlock), tBlock>>>(K10_d, K20_d, K30_d, K40_d, K50_d, K60_d, &
 						K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, L1_d,  L2_d, L3_d, L4_d, L5_d, L6_d, L7_d, L8_d, L9_d, L10_d, L11_d, L12_d, uvw_d, &
-						UVWa_d, rru_d, rrv_d, rrw_d, rrp_d, mlum_d, rrg_d)!, ff1f_d, ff2f_d, ff3f_d)	
+						UVWa_d, rru_d, rrv_d, rrw_d, rrp_d, mlum_d, rrg_d, NEMAX, NNOS)!, ff1f_d, ff2f_d, ff3f_d)
 
-!istat = cudaDeviceSynchronize()						
-						
+!istat = cudaDeviceSynchronize()
+
 call laco_14<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(JIN_d, DETERJ_d, kone_d, uvw_d, uvwa_d, BB1_d, BB2_d, &
-						BB3_d, cru_d, crv_d, crw_d)				
+						BB3_d, cru_d, crv_d, crw_d, NEMAX, NNOS)
 
 call laco_15<<<ceiling(real(NNOS)/tBlock), tBlock>>>(crug_d, crvg_d, crwg_d, cru_d, crv_d, crw_d, UVWa_d, &
 						mlum_d, RHOInf_d, Delt_d, K10_d, K20_d, K30_d, K40_d, K50_d, K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, &
-						L1_d,  L2_d, L3_d, L4_d, L5_d, L6_d, L7_d, L8_d, L9_d, L10_d, L11_d, L12_d)	
+						L1_d,  L2_d, L3_d, L4_d, L5_d, L6_d, L7_d, L8_d, L9_d, L10_d, L11_d, L12_d, NEMAX, NNOS)
 
-!istat = cudaDeviceSynchronize()		
+!istat = cudaDeviceSynchronize()
 
 call impose_CC<<<ceiling(real(NNOS)/tBlock), tBlock>>>(uvwa_d, IBCU_d, BCU_d, IBCV_d, BCV_d, IBCW_d, BCW_d, &
-													 IBCP_d, BCP_d)		
-										
-istat = cudaDeviceSynchronize()	
+													 IBCP_d, BCP_d, NNOS)
+
+istat = cudaDeviceSynchronize()
 
 ! In�cio do Passo 2
-										
+
 call laco_18<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(pp_d, uvwprom_d, PNV_d, &
 										Gr1P_d, Gr2P_d, Gr3P_d, VOLU_d, JIN_d, uvwa_d, &
-										kone_d)									
+										kone_d, NEMAX, NNOS)
 
-!istat = cudaDeviceSynchronize()										
-										
+!istat = cudaDeviceSynchronize()
+
 call laco_19<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(kone_d, uvwa_d, uvw_d, mmm_d, JIN_d, &
 						uvwprom_d, TB1_d, TB2_d, TB3_d, BB1_d, BB2_d, BB3_d, dd11_d, dd12_d,&
 						dd13_d, dd21_d, dd22_d, dd23_d, dd31_d, dd32_d, dd33_d, hourg_d, &
 						rru_d, rrv_d, rrw_d, rrp_d, VOLU_d,  DETERJ_d, Delt_d, RHOinf_d, &
 						VNVX_d, CONTROL1_d, Cv_d, ViscVol_d, ViscCin_d, Schit_d, Prtlt_d, &
 						Kdif_d, Dab_d, VelSom_d, elump1_d, elump2_d, elump3_d, IndTurb_d, &
-						VDTurb_d)	
+						VDTurb_d, NEMAX, NNOS)
 
-!istat = cudaDeviceSynchronize()							
-						
+!istat = cudaDeviceSynchronize()
+
 !call laco_20<<<ceiling(real(LCONTCARA)/tBlock), tBlock>>>(KONE_d, IEL_d, uvwa_d, cnorm_d, pp_d, &
 !					   ff1f_d, ff2f_d, ff3f_d, AREAC_d, FCONTOR_d, VDTurb_d, Delt_d, ViscCin_d, &
-!					   ViscVol_d, RHOInf_d, NNeqMom_d)	
+!					   ViscVol_d, RHOInf_d, NNeqMom_d)
 
 call laco_21<<<ceiling(real(NNOS)/tBlock), tBlock>>>(mlum_d, K10_d, K20_d, K30_d, K40_d, K50_d, K60_d, &
 						K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, L1_d,  L2_d, L3_d, L4_d, L5_d, L6_d, L7_d, L8_d, L9_d, L10_d, L11_d, L12_d, uvw_d, rrg_d, &
-						rru_d, rrv_d, rrw_d, rrp_d)		
+						rru_d, rrv_d, rrw_d, rrp_d, NEMAX, NNOS)
 
-!istat = cudaDeviceSynchronize()							
+!istat = cudaDeviceSynchronize()
 						call Impose_CC_2<<<ceiling(real(NNOS)/tBlock), tBlock>>>(uvw_d, IBCU_d, BCU_d, IBCV_d, BCV_d, IBCW_d, BCW_d, &
-													 IBCP_d, BCP_d)						
-						
+													 IBCP_d, BCP_d, NNOS)
+
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!						FINAL DE DOIS PASSOS								!!!!!!!!!!!!!!!!!!						
+!!!!!!!!!!!!!!!!!!!!!						FINAL DE DOIS PASSOS								!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-						
-istat = cudaDeviceSynchronize()				
+
+istat = cudaDeviceSynchronize()
 
 uvw = uvw_d
 Prf = uvw(4,:)
@@ -3735,25 +3765,25 @@ Prf = uvw(4,:)
 !write(*,*) 'Pressao - 20519', PRf(20519)
 
 
-call laco_24<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(kone_d, uvw_d, VOLU_d, PPROME_d, Vtaux_d, VDTurb_d)
+call laco_24<<<ceiling(real(NEMAX)/tBlock), tBlock>>>(kone_d, uvw_d, VOLU_d, PPROME_d, Vtaux_d, VDTurb_d, NEMAX, NNOS)
 
 call laco_25<<<ceiling(real(NNOS)/tBlock), tBlock>>>(PPROME_d, Vtaux_d, mlum_d, PRSuav_d, VtSuav_d, &
-							K10_d, K20_d, K30_d, K40_d, K50_d, K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d)
-							
-istat = cudaDeviceSynchronize()				
-						 
-! CALCULO DOS CAMPOS MEDIOS DE VELOCIDADE, PRESSAO E VISCOSIDADE PARA UM 
+							K10_d, K20_d, K30_d, K40_d, K50_d, K60_d, K70_d, K80_d, K90_d, K100_d, K110_d, K120_d, NEMAX, NNOS)
+
+istat = cudaDeviceSynchronize()
+
+! CALCULO DOS CAMPOS MEDIOS DE VELOCIDADE, PRESSAO E VISCOSIDADE PARA UM
 ! **********************************************************************
 ! DETERMINADO PERIODO DE TEMPO (PASSMED)
-! **************************************         
+! **************************************
 
   IF(NPASS.NE.NNAUX.and.NNNRRR.GT.NPASS) THEN
-  
- !La�o 26  
+
+ !La�o 26
  call laco_26<<<ceiling(real(NNOS)/tBlock), tBlock>>>(uvw_d, PASSMED_d, VtSuav_d, PRSuav_d, Umed_d, &
-										Vmed_d, Wmed_d, PRmed_d, VTmed_d, PRSmed_d)	
-  istat = cudaDeviceSynchronize()	
-  
+										Vmed_d, Wmed_d, PRmed_d, VTmed_d, PRSmed_d, NNOS)
+  istat = cudaDeviceSynchronize()
+
   END IF
 
 ! ************************************
@@ -4122,6 +4152,9 @@ IF(NNR.EQ.NIR) THEN
         NARQ=NARQ+1 	! 35, 41, 47, 53...
         WRITE(NARQ,*) tempo,Mz
 
+        NARQ=NARQ+1 	! COEFICIENTES DE PRESSAO
+        WRITE(NARQ,*) tempo, uvw(4,635), uvw(4,9242), uvw(4,717)
+
         NARQ=NARQ+1
 
       end do
@@ -4180,10 +4213,13 @@ END IF
 !     ****************************************************
 !     Final do ciclo de tempo
 !     ****************************************************
-end do 
+end do
 !     ****************************************************
 !     Final do ciclo de tempo
 !     ****************************************************
+
+! Cronometragem dos kernels - gravacao em cuda_times.csv
+CLOSE(40)
 
 CLOSE (14)
 !IF(MNOBJ.NE.0) THEN
@@ -4298,6 +4334,7 @@ WRITE(*,*) '**********************************************'
   808 FORMAT (10(E12.5))
   909 FORMAT (I3,E12.5)
   910 FORMAT ('Passo de Tempo:',I8,' Tempo: ',D10.3,x,'res P',D10.3,x,'Cd:',D10.3,x,'Cl:',D10.3,x)
+ 1001 FORMAT (I8,20(',',E15.7))
 
 
 end program CUDA_HEXA_IGOR
