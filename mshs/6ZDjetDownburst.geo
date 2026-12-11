@@ -1,6 +1,6 @@
 // CONFIGURAÇÕES
-Djet = 1000.0;
-Zjet = 2*Djet;
+Djet = 1.0;
+Zjet = 6*Djet;
 splitHeight = 2;
 dz = Djet/10;
 

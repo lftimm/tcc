@@ -22,9 +22,7 @@ run:
 	ssh -i ~/.ssh/id_ed25519 lftimm@pcad.inf.ufrgs.br 'cd $(shell basename $(CURDIR)) && sbatch tupi.slurm'
 
 fetch:
-	rsync --verbose --progress --recursive --mkpath lftimm@gppd-hpc.inf.ufrgs.br:$(shell basename $(CURDIR))/resultados ./
-	rsync --verbose --progress --recursive --mkpath lftimm@gppd-hpc.inf.ufrgs.br:$(shell basename $(CURDIR))/sw ./
-	rsync --verbose --progress --recursive --mkpath lftimm@gppd-hpc.inf.ufrgs.br:$(shell basename $(CURDIR))/hw ./
+	rsync --verbose --progress --recursive --mkpath lftimm@gppd-hpc.inf.ufrgs.br:$(shell basename $(CURDIR))/* ./
 
 profile:
 	nsys profile --trace=cuda --force-overwrite=true -o kernel_trace --stats=true ./cfd
